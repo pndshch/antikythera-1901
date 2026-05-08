@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e2630">
+<title>アンティキティラ 1901 — Antikythera 1901</title>
+<meta name="description" content="紀元前100年の歯車計算機。1901年5月17日、海底から引きあげられた青銅の塊。クランクを回し、太陽と月を合わせ、日食をあてる。">
+<meta property="og:title" content="アンティキティラ 1901">
+<meta property="og:description" content="2000年眠った歯車を、君の指でまわす。">
+<meta property="og:type" content="website">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overflow:hidden;height:100%;width:100%;-webkit-user-select:none;user-select:none;touch-action:none}
+body{
+  background:#061520;
+  color:#e6d9b3;
+  font-family:'Hiragino Mincho ProN','Yu Mincho','Times New Roman',serif;
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-feature-settings:"palt";
+}
+#stage{
+  position:relative;
+  width:min(100vw,540px);
+  height:100dvh;max-height:100dvh;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 30%, #1c4a5c 0%, #0e2630 55%, #04111a 100%);
+}
+
+/* --- ambient sea/light particles --- */
+#particles{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.dust{
+  position:absolute;width:2px;height:2px;border-radius:50%;
+  background:#bfd6e0;opacity:.18;
+  animation:float linear infinite;
+  will-change:transform;
+}
+@keyframes float{
+  0%{transform:translate(0,0)}
+  50%{transform:translate(8px,-30px)}
+  100%{transform:translate(-4px,-60px)}
+}
+
+/* --- top bar --- */
+.bar{
+  position:absolute;top:max(env(safe-area-inset-top,0px),8px);left:0;right:0;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 12px;z-index:50;
+}
+.title{font-size:13px;letter-spacing:.4px;color:#e6d9b3;line-height:1.3}
+.title small{display:block;font-size:9px;color:#7d9aa8;font-weight:400;letter-spacing:.5px;margin-top:1px}
+
+.lang{
+  display:flex;gap:2px;background:rgba(8,20,28,.78);border:1px solid #4a6a78;
+  border-radius:6px;padding:2px;
+}
+.lang button{
+  background:none;border:none;color:#7da6b8;font-size:11px;font-weight:700;
+  padding:3px 8px;border-radius:4px;cursor:pointer;
+  font-family:inherit;
+}
+.lang button.on{background:#3a6878;color:#fff}
+
+/* --- date / score panel --- */
+.hud{
+  position:absolute;top:max(env(safe-area-inset-top,0px),46px);left:0;right:0;
+  z-index:30;display:flex;justify-content:center;gap:8px;padding:0 10px;
+}
+.chip{
+  background:rgba(8,20,28,.7);
+  border:1px solid #3a5a68;
+  border-radius:8px;
+  padding:5px 9px;
+  font-size:10px;color:#bfd6e0;letter-spacing:.5px;
+  min-width:62px;text-align:center;
+}
+.chip b{display:block;font-size:14px;color:#ffd54a;font-weight:600;margin-top:1px;font-family:'Times New Roman',serif}
+.chip.eclipses b{color:#ff8a5a}
+.chip.score b{color:#aef0c8}
+
+/* --- mechanism container --- */
+.mech-wrap{
+  position:absolute;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(92vw,400px);
+  aspect-ratio:1;
+  z-index:10;
+}
+
+/* the bronze case */
+.case{
+  position:absolute;inset:0;
+  border-radius:18px;
+  background:
+    radial-gradient(ellipse at 35% 25%, #a48854 0%, #6e5028 45%, #3a2810 100%);
+  box-shadow:
+    0 8px 24px rgba(0,0,0,.6),
+    inset 0 0 30px rgba(0,0,0,.55),
+    inset 0 0 4px rgba(255,225,160,.25);
+}
+/* corrosion patina */
+.case::before{
+  content:"";position:absolute;inset:0;border-radius:18px;
+  background:
+    radial-gradient(ellipse at 70% 80%, rgba(80,160,140,.22) 0%, transparent 40%),
+    radial-gradient(ellipse at 20% 60%, rgba(60,140,160,.18) 0%, transparent 35%),
+    radial-gradient(ellipse at 80% 20%, rgba(40,120,100,.15) 0%, transparent 30%);
+  pointer-events:none;mix-blend-mode:overlay;
+}
+.case::after{
+  content:"";position:absolute;inset:6px;border-radius:14px;
+  border:1px solid rgba(80,55,28,.6);
+  pointer-events:none;
+}
+
+/* corner rivets */
+.rivet{
+  position:absolute;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,#d6b478,#5a3a18 80%);
+  box-shadow:inset 0 -1px 1px rgba(0,0,0,.5),0 1px 1px rgba(0,0,0,.4);
+}
+.r-tl{top:10px;left:10px}
+.r-tr{top:10px;right:10px}
+.r-bl{bottom:10px;left:10px}
+.r-br{bottom:10px;right:10px}
+
+/* --- the front dial (zodiac + sun/moon) --- */
+.dial-svg{
+  position:absolute;
+  top:8%;left:8%;
+  width:84%;height:84%;
+  z-index:5;
+}
+
+/* the crank knob */
+.crank{
+  position:absolute;
+  bottom:6%;right:6%;
+  width:30%;
+  aspect-ratio:1;
+  z-index:6;
+  cursor:grab;
+  touch-action:none;
+}
+.crank:active{cursor:grabbing}
+.crank-svg{width:100%;height:100%;pointer-events:none;display:block}
+
+/* hint pulse on crank when idle */
+.crank::after{
+  content:"";position:absolute;inset:-6px;border-radius:50%;
+  border:2px solid rgba(255,213,74,.55);
+  animation:pulse 1.6s ease-out infinite;
+  pointer-events:none;opacity:0;
+}
+.crank.idle::after{opacity:1}
+@keyframes pulse{
+  0%{transform:scale(0.95);opacity:.7}
+  100%{transform:scale(1.25);opacity:0}
+}
+
+/* --- side dials (small) --- */
+.side-dial{
+  position:absolute;
+  width:22%;aspect-ratio:1;
+  z-index:7;
+}
+.dial-saros{top:6%;right:6%}
+.dial-olympic{bottom:6%;left:6%}
+
+/* --- inscription banner under dial --- */
+.inscription{
+  position:absolute;left:50%;bottom:38%;transform:translateX(-50%);
+  font-size:9px;letter-spacing:1.2px;color:#3a2810;
+  font-family:'Times New Roman',serif;font-style:italic;
+  text-align:center;white-space:nowrap;
+  text-shadow:0 1px 0 rgba(255,225,160,.2);
+  z-index:8;pointer-events:none;
+}
+
+/* --- eclipse flash overlay --- */
+#flash{
+  position:absolute;inset:0;z-index:80;
+  background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.85) 0%,rgba(0,0,0,.55) 40%,transparent 70%);
+  opacity:0;pointer-events:none;
+  transition:opacity .2s ease;
+}
+#flash.on{opacity:1}
+
+/* --- eclipse banner / message --- */
+#banner{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.85);
+  z-index:90;
+  background:radial-gradient(ellipse at center,rgba(20,8,4,.94),rgba(8,4,2,.92));
+  border:2px solid #ffd54a;
+  color:#ffd54a;
+  padding:18px 22px;border-radius:14px;
+  font-size:18px;letter-spacing:1.5px;
+  text-align:center;
+  box-shadow:0 0 40px rgba(255,213,74,.55),inset 0 0 16px rgba(255,213,74,.18);
+  opacity:0;pointer-events:none;
+  transition:opacity .25s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+  font-family:'Times New Roman',serif;
+}
+#banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+#banner .gr{font-size:24px;font-style:italic;letter-spacing:2px;color:#ff8a5a;display:block;margin-bottom:6px}
+#banner .sub{font-size:11px;color:#e6d9b3;letter-spacing:.6px;font-style:normal;margin-top:8px;line-height:1.5}
+#banner .tap{font-size:9px;color:#7d9aa8;margin-top:10px;letter-spacing:1px}
+
+/* --- bottom hint --- */
+.hint{
+  position:absolute;left:0;right:0;bottom:max(env(safe-area-inset-bottom,0px),10px);
+  text-align:center;font-size:10px;color:#7d9aa8;letter-spacing:.8px;
+  z-index:20;padding:0 16px;line-height:1.5;
+}
+.hint b{color:#ffd54a;font-weight:600}
+
+/* --- intro overlay --- */
+#intro{
+  position:absolute;inset:0;z-index:200;
+  background:
+    radial-gradient(ellipse at 50% 30%, #163848 0%, #08182a 60%, #02080f 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;text-align:center;
+  transition:opacity .55s ease;
+}
+#intro.hide{opacity:0;pointer-events:none}
+#intro .big{font-size:26px;letter-spacing:2px;color:#ffd54a;margin-bottom:6px;font-family:'Times New Roman',serif}
+#intro .gr2{font-size:14px;color:#7da6b8;letter-spacing:1.5px;font-style:italic;margin-bottom:14px}
+#intro .date{font-size:11px;color:#bfd6e0;letter-spacing:1.5px;margin-bottom:24px;background:rgba(0,0,0,.3);padding:6px 14px;border-radius:14px;border:1px solid #3a5a68}
+#intro p{font-size:13px;color:#e6d9b3;line-height:1.85;max-width:340px;margin-bottom:18px}
+#intro p strong{color:#ffd54a}
+#intro button{
+  background:linear-gradient(180deg,#ffd54a,#c89818);
+  color:#2a1808;border:none;
+  padding:12px 28px;border-radius:24px;
+  font-size:14px;font-weight:700;letter-spacing:1.5px;
+  cursor:pointer;
+  font-family:inherit;
+  box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3);
+}
+#intro button:active{transform:translateY(1px)}
+#intro .src{font-size:9px;color:#5a7888;margin-top:18px;letter-spacing:.5px;line-height:1.6;max-width:300px}
+
+/* end stats */
+#endpanel{
+  position:absolute;inset:0;z-index:150;
+  background:radial-gradient(ellipse at 50% 30%, #163848 0%, #08182a 70%, #02080f 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;text-align:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .5s ease;
+}
+#endpanel.show{opacity:1;pointer-events:auto}
+#endpanel h2{font-size:20px;color:#ffd54a;margin-bottom:8px;letter-spacing:1.5px;font-family:'Times New Roman',serif}
+#endpanel .grade{font-size:42px;color:#ffd54a;letter-spacing:3px;margin:10px 0;font-family:'Times New Roman',serif;font-style:italic}
+#endpanel .stats{font-size:13px;color:#bfd6e0;line-height:2;margin:14px 0}
+#endpanel .stats b{color:#ffd54a;font-family:'Times New Roman',serif;font-size:16px}
+#endpanel .verdict{font-size:11px;color:#aef0c8;line-height:1.7;max-width:300px;margin:12px 0}
+#endpanel button{
+  background:linear-gradient(180deg,#ffd54a,#c89818);
+  color:#2a1808;border:none;
+  padding:10px 24px;border-radius:20px;
+  font-size:13px;font-weight:700;letter-spacing:1.5px;
+  cursor:pointer;font-family:inherit;
+  margin-top:14px;
+  box-shadow:0 4px 12px rgba(0,0,0,.5);
+}
+
+/* small screens */
+@media (max-height:680px){
+  .hud{top:max(env(safe-area-inset-top,0px),40px)}
+  .hint{font-size:9px}
+  .chip{padding:4px 7px;font-size:9px}
+  .chip b{font-size:13px}
+}
+
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="particles"></div>
+
+  <div class="bar">
+    <div class="title">
+      <span data-i18n="title">アンティキティラ 1901</span>
+      <small data-i18n="subtitle">紀元前100年の歯車計算機</small>
+    </div>
+    <div class="lang">
+      <button id="ja" class="on">日本語</button>
+      <button id="en">EN</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="chip"><span data-i18n="chipDay">日</span><b id="day">1</b></div>
+    <div class="chip"><span data-i18n="chipMonth">月齢</span><b id="phase">○</b></div>
+    <div class="chip eclipses"><span data-i18n="chipFound">見つけた</span><b id="found">0</b></div>
+    <div class="chip score"><span data-i18n="chipPredict">予言</span><b id="hits">0/0</b></div>
+  </div>
+
+  <div class="mech-wrap">
+    <div class="case">
+      <span class="rivet r-tl"></span><span class="rivet r-tr"></span>
+      <span class="rivet r-bl"></span><span class="rivet r-br"></span>
+    </div>
+
+    <!-- main zodiac dial -->
+    <svg class="dial-svg" viewBox="0 0 200 200" id="dial">
+      <defs>
+        <radialGradient id="dialFace" cx="50%" cy="40%">
+          <stop offset="0%" stop-color="#dec092"/>
+          <stop offset="55%" stop-color="#a78248"/>
+          <stop offset="100%" stop-color="#5a3a18"/>
+        </radialGradient>
+        <radialGradient id="sunBall" cx="40%" cy="40%">
+          <stop offset="0%" stop-color="#fff8d8"/>
+          <stop offset="40%" stop-color="#ffd54a"/>
+          <stop offset="100%" stop-color="#a86a08"/>
+        </radialGradient>
+        <radialGradient id="moonBall" cx="40%" cy="40%">
+          <stop offset="0%" stop-color="#fafafa"/>
+          <stop offset="55%" stop-color="#c8c8c8"/>
+          <stop offset="100%" stop-color="#5a6068"/>
+        </radialGradient>
+        <radialGradient id="centerPivot" cx="50%" cy="50%">
+          <stop offset="0%" stop-color="#3a2010"/>
+          <stop offset="80%" stop-color="#1a0d05"/>
+          <stop offset="100%" stop-color="#000"/>
+        </radialGradient>
+      </defs>
+
+      <!-- dial face -->
+      <circle cx="100" cy="100" r="92" fill="url(#dialFace)" stroke="#3a2810" stroke-width="2"/>
+      <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/>
+
+      <!-- engraved zodiac ring -->
+      <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(40,25,8,.55)" stroke-width=".5"/>
+      <circle cx="100" cy="100" r="76" fill="none" stroke="rgba(40,25,8,.5)" stroke-width=".4"/>
+
+      <!-- 12 zodiac tick marks (30° each) -->
+      <g id="zodiacTicks" stroke="#3a2810" stroke-width="1.2"></g>
+      <!-- 360 degree fine ticks -->
+      <g id="degreeTicks" stroke="rgba(40,25,8,.4)" stroke-width=".4"></g>
+      <!-- zodiac symbols -->
+      <g id="zodiacSymbols" font-family="Times New Roman" font-size="9" fill="#2a1808" text-anchor="middle"></g>
+
+      <!-- nodal axis (eclipse line) -->
+      <line id="nodeLine" x1="14" y1="100" x2="186" y2="100" stroke="rgba(120,40,40,.45)" stroke-width=".8" stroke-dasharray="3,2"/>
+      <!-- node ascending mark -->
+      <g id="nodeAsc" transform="translate(14,100)">
+        <text x="0" y="3" font-family="Times New Roman" font-size="10" fill="#7a2818" text-anchor="middle" font-style="italic">☊</text>
+      </g>
+      <g id="nodeDesc" transform="translate(186,100)">
+        <text x="0" y="3" font-family="Times New Roman" font-size="10" fill="#7a2818" text-anchor="middle" font-style="italic">☋</text>
+      </g>
+
+      <!-- moon orbit eccentric circle -->
+      <circle cx="100" cy="100" r="54" fill="none" stroke="rgba(255,255,255,.06)" stroke-width=".6"/>
+
+      <!-- sun pointer (long arm) -->
+      <g id="sunArm" transform="rotate(0 100 100)">
+        <line x1="100" y1="100" x2="100" y2="20" stroke="#a86a08" stroke-width="2.4"/>
+        <line x1="100" y1="100" x2="100" y2="20" stroke="#ffd54a" stroke-width="1"/>
+        <circle cx="100" cy="20" r="9" fill="url(#sunBall)" stroke="#a86a08" stroke-width=".8"/>
+        <!-- sun rays -->
+        <g stroke="#ffd54a" stroke-width=".7">
+          <line x1="100" y1="9" x2="100" y2="14"/>
+          <line x1="100" y1="26" x2="100" y2="31"/>
+          <line x1="89" y1="20" x2="84" y2="20"/>
+          <line x1="111" y1="20" x2="116" y2="20"/>
+        </g>
+      </g>
+
+      <!-- moon pointer (medium arm) -->
+      <g id="moonArm" transform="rotate(0 100 100)">
+        <line x1="100" y1="100" x2="100" y2="38" stroke="#5a6068" stroke-width="1.8"/>
+        <circle id="moonBody" cx="100" cy="38" r="7" fill="url(#moonBall)" stroke="#3a4048" stroke-width=".6"/>
+        <!-- crescent shadow on moon (animated) -->
+        <circle id="moonShadow" cx="100" cy="38" r="7" fill="#1a1d22" opacity="0"/>
+      </g>
+
+      <!-- center pivot/cap -->
+      <circle cx="100" cy="100" r="9" fill="url(#centerPivot)" stroke="#5a3a18" stroke-width=".5"/>
+      <circle cx="100" cy="100" r="2.5" fill="#d6b478"/>
+    </svg>
+
+    <!-- saros eclipse dial (small, top right corner) -->
+    <svg class="side-dial dial-saros" viewBox="0 0 100 100">
+      <defs>
+        <radialGradient id="sarosFace" cx="50%" cy="40%">
+          <stop offset="0%" stop-color="#c8a878"/>
+          <stop offset="100%" stop-color="#4a3018"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="50" r="46" fill="url(#sarosFace)" stroke="#3a2810" stroke-width="1.2"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(40,25,8,.5)" stroke-width=".4"/>
+      <text x="50" y="20" font-family="Times New Roman" font-size="7" fill="#2a1808" text-anchor="middle" font-style="italic">SAROS</text>
+      <!-- eclipse marks distributed (38 marks, simplified to 18 here) -->
+      <g id="sarosMarks"></g>
+      <!-- pointer -->
+      <g id="sarosArm" transform="rotate(0 50 50)">
+        <line x1="50" y1="50" x2="50" y2="14" stroke="#7a2818" stroke-width="1.6"/>
+        <polygon points="50,12 47,18 53,18" fill="#7a2818"/>
+      </g>
+      <circle cx="50" cy="50" r="4" fill="#1a0d05"/>
+    </svg>
+
+    <!-- olympic dial (small, bottom left) -->
+    <svg class="side-dial dial-olympic" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="url(#sarosFace)" stroke="#3a2810" stroke-width="1.2"/>
+      <text x="50" y="20" font-family="Times New Roman" font-size="6.5" fill="#2a1808" text-anchor="middle" font-style="italic">ΟΛΥΜΠΙΑΣ</text>
+      <!-- 4 quadrants -->
+      <line x1="50" y1="14" x2="50" y2="86" stroke="rgba(40,25,8,.4)" stroke-width=".5"/>
+      <line x1="14" y1="50" x2="86" y2="50" stroke="rgba(40,25,8,.4)" stroke-width=".5"/>
+      <text x="50" y="34" font-family="Times New Roman" font-size="5.5" fill="#5a3a18" text-anchor="middle" id="olym-1">Olympia</text>
+      <text x="68" y="55" font-family="Times New Roman" font-size="5" fill="#5a3a18" text-anchor="middle" id="olym-2">Pythia</text>
+      <text x="50" y="76" font-family="Times New Roman" font-size="5.5" fill="#5a3a18" text-anchor="middle" id="olym-3">Nemea</text>
+      <text x="32" y="55" font-family="Times New Roman" font-size="5" fill="#5a3a18" text-anchor="middle" id="olym-4">Isthmia</text>
+      <g id="olympArm" transform="rotate(0 50 50)">
+        <line x1="50" y1="50" x2="50" y2="22" stroke="#a86a08" stroke-width="1.6"/>
+        <polygon points="50,20 47,26 53,26" fill="#ffd54a"/>
+      </g>
+      <circle cx="50" cy="50" r="3.5" fill="#1a0d05"/>
+    </svg>
+
+    <!-- crank knob -->
+    <div class="crank idle" id="crank">
+      <svg class="crank-svg" viewBox="0 0 100 100">
+        <defs>
+          <radialGradient id="crankFace" cx="40%" cy="35%">
+            <stop offset="0%" stop-color="#e8c890"/>
+            <stop offset="60%" stop-color="#a78248"/>
+            <stop offset="100%" stop-color="#3a2810"/>
+          </radialGradient>
+          <radialGradient id="knobGrad" cx="35%" cy="30%">
+            <stop offset="0%" stop-color="#fff2c0"/>
+            <stop offset="50%" stop-color="#ffd54a"/>
+            <stop offset="100%" stop-color="#a86a08"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="46" fill="url(#crankFace)" stroke="#3a2810" stroke-width="1.5"/>
+        <!-- gear teeth -->
+        <g id="crankTeeth" fill="#5a3a18"></g>
+        <circle cx="50" cy="50" r="36" fill="none" stroke="rgba(40,25,8,.45)" stroke-width=".6"/>
+        <!-- arm -->
+        <g id="crankArm" transform="rotate(0 50 50)">
+          <line x1="50" y1="50" x2="50" y2="20" stroke="#3a2810" stroke-width="3.2"/>
+          <line x1="50" y1="50" x2="50" y2="20" stroke="#a78248" stroke-width="1.4"/>
+          <circle cx="50" cy="20" r="7" fill="url(#knobGrad)" stroke="#a86a08" stroke-width=".8"/>
+          <circle cx="49" cy="19" r="2" fill="rgba(255,255,255,.55)"/>
+        </g>
+        <circle cx="50" cy="50" r="5" fill="#1a0d05" stroke="#5a3a18" stroke-width=".4"/>
+      </svg>
+    </div>
+
+    <div class="inscription">ΚΥΚΛΟΣ ΗΛΙΟΥ ΚΑΙ ΣΕΛΗΝΗΣ</div>
+  </div>
+
+  <div id="flash"></div>
+
+  <div id="banner">
+    <span class="gr" id="bannerGreek">ΕΚΛΕΙΨΙΣ</span>
+    <span data-i18n="eclipseLabel" id="bannerLabel">日食を発見!</span>
+    <div class="sub" id="bannerSub"></div>
+    <div class="tap" data-i18n="tapClose">タップで閉じる</div>
+  </div>
+
+  <div class="hint">
+    <span data-i18n="hint"><b>クランク</b>を回す → 太陽☀ と 月☾ が <b>同じ位置</b>かつ <b>赤い線上</b> = 日食</span>
+  </div>
+</div>
+
+<!-- intro -->
+<div id="intro">
+  <div class="big" data-i18n="introTitle">アンティキティラ 1901</div>
+  <div class="gr2">ANTIKYTHERA · ΑΝΤΙΚΥΘΗΡΑ</div>
+  <div class="date" data-i18n="introDate">📅 1901年5月17日 · エーゲ海</div>
+  <p data-i18n="introP1">沈没船から青銅の塊が引きあげられた。<strong>2000年</strong>海底に眠った歯車の機械——<strong>世界最古のアナログ計算機</strong>。今、君がそのクランクを回す。</p>
+  <p data-i18n="introP2"><strong>太陽☀</strong>と<strong>月☾</strong>が、文字盤上で<strong>重なり</strong>、かつ<strong>赤い軸(食線)</strong>のうえに来たとき——<strong>日食</strong>が起こる。365日のあいだに、いくつ見つけられる?</p>
+  <button id="startBtn" data-i18n="startBtn">クランクを回す</button>
+  <div class="src" data-i18n="introSrc">紀元前150-100年頃、ロドス島のヒッパルコス学派で作られたとされる。1901年5月17日、考古学者スピリドン・スタイス が海綿採りの引きあげ品から正体を発見。</div>
+</div>
+
+<!-- end -->
+<div id="endpanel">
+  <h2 data-i18n="endTitle">365日の終わり</h2>
+  <div class="grade" id="grade">—</div>
+  <div class="stats" id="endStats"></div>
+  <div class="verdict" id="endVerdict"></div>
+  <button id="restartBtn" data-i18n="restartBtn">もう一度</button>
+</div>
+
+<script>
+'use strict';
+
+/* ========================================================================
+   ANTIKYTHERA 1901 — Pinda Lab
+   Core mechanic: crank rotation advances simulated days.
+   Sun + Moon arms rotate at astronomically scaled speeds.
+   Eclipse triggers when |Sun-Moon angle|<8° AND Moon near node.
+   ======================================================================== */
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ---------- i18n ---------- */
+const I18N = {
+  ja:{
+    title:"アンティキティラ 1901",
+    subtitle:"紀元前100年の歯車計算機",
+    chipDay:"経過日",
+    chipMonth:"月齢",
+    chipFound:"日食",
+    chipPredict:"月食",
+    hint:"<b>クランク</b>を回す → 太陽☀ と 月☾ が <b>同じ位置</b>かつ <b>赤い線上</b> = 日食",
+    eclipseLabel:"日食を発見!",
+    lunarLabel:"月食を発見!",
+    tapClose:"タップで閉じる",
+    introTitle:"アンティキティラ 1901",
+    introDate:"📅 1901年5月17日 · エーゲ海",
+    introP1:"沈没船から青銅の塊が引きあげられた。<strong>2000年</strong>海底に眠った歯車の機械——<strong>世界最古のアナログ計算機</strong>。今、君がそのクランクを回す。",
+    introP2:"<strong>太陽☀</strong>と<strong>月☾</strong>が、文字盤上で<strong>重なり</strong>、かつ<strong>赤い軸(食線)</strong>のうえに来たとき——<strong>日食</strong>が起こる。365日のあいだに、いくつ見つけられる?",
+    startBtn:"クランクを回す",
+    introSrc:"紀元前150-100年頃、ロドス島のヒッパルコス学派で作られたとされる。1901年5月17日、考古学者スピリドン・スタイス が海綿採りの引きあげ品から正体を発見。",
+    endTitle:"365日の終わり",
+    restartBtn:"もう一度",
+    eclipseSolarSub:d=>"日 "+d+" — 太陽が月に隠された",
+    eclipseLunarSub:d=>"日 "+d+" — 月が地球の影に入った",
+    statsLine:(s,l,d)=>`<b>${s}</b> 日食 · <b>${l}</b> 月食<br>${d}日経過`,
+    verdictBest:"完璧! ヒッパルコスもうなずく予言精度。",
+    verdictGood:"見事。サロス周期(223朔望月)を体感した。",
+    verdictOk:"うまい。古代ギリシャの天文学者並み。",
+    verdictMeh:"もう少し回そう。1食につき約177日。",
+    verdictNone:"クランクをもっと長く——歯車は焦らない。"
+  },
+  en:{
+    title:"Antikythera 1901",
+    subtitle:"a gear-computer from 100 BC",
+    chipDay:"Day",
+    chipMonth:"Phase",
+    chipFound:"Solar",
+    chipPredict:"Lunar",
+    hint:"<b>Turn</b> the crank → Sun☀ and Moon☾ <b>aligned</b> on the <b>red line</b> = solar eclipse",
+    eclipseLabel:"Solar Eclipse!",
+    lunarLabel:"Lunar Eclipse!",
+    tapClose:"tap to close",
+    introTitle:"Antikythera 1901",
+    introDate:"📅 May 17, 1901 · Aegean Sea",
+    introP1:"A lump of bronze was hauled up from a shipwreck. After <strong>2,000 years</strong> on the seabed — <strong>the world's oldest analog computer</strong>. Now your hand turns its crank.",
+    introP2:"When the <strong>Sun☀</strong> and <strong>Moon☾</strong> meet on the dial and land on the <strong>red axis (the nodes)</strong>, an <strong>eclipse</strong> occurs. How many can you find in 365 days?",
+    startBtn:"Turn the Crank",
+    introSrc:"Built ca. 150-100 BC, possibly at Hipparchus's school on Rhodes. On May 17, 1901, archaeologist Spyridon Stais identified it among artefacts raised by sponge divers.",
+    endTitle:"After 365 Days",
+    restartBtn:"Once More",
+    eclipseSolarSub:d=>"Day "+d+" — the Sun went dark behind the Moon",
+    eclipseLunarSub:d=>"Day "+d+" — the Moon entered Earth's shadow",
+    statsLine:(s,l,d)=>`<b>${s}</b> solar · <b>${l}</b> lunar<br>${d} days of cranking`,
+    verdictBest:"Flawless. Even Hipparchus would nod.",
+    verdictGood:"Brilliant. You felt the Saros (223 lunations).",
+    verdictOk:"Well done — on par with an ancient astronomer.",
+    verdictMeh:"Crank more. About 1 eclipse every 177 days.",
+    verdictNone:"Keep cranking — gears never hurry."
+  }
+};
+let lang='ja';
+function applyLang(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n');
+    if(I18N[lang][k]) el.innerHTML=I18N[lang][k];
+  });
+  document.documentElement.lang = lang;
+  $('ja').classList.toggle('on',lang==='ja');
+  $('en').classList.toggle('on',lang==='en');
+}
+$('ja').addEventListener('click',()=>{lang='ja';applyLang();});
+$('en').addEventListener('click',()=>{lang='en';applyLang();});
+
+/* ---------- decorative dust particles ---------- */
+(function(){
+  const p=$('particles');
+  for(let i=0;i<28;i++){
+    const d=document.createElement('div');
+    d.className='dust';
+    d.style.left=Math.random()*100+'%';
+    d.style.top=Math.random()*100+'%';
+    d.style.opacity=(0.05+Math.random()*0.18).toFixed(2);
+    d.style.animationDuration=(8+Math.random()*16).toFixed(1)+'s';
+    d.style.animationDelay=(-Math.random()*16).toFixed(1)+'s';
+    p.appendChild(d);
+  }
+})();
+
+/* ---------- zodiac ticks/symbols ---------- */
+(function(){
+  const ticks=$('zodiacTicks'),degTicks=$('degreeTicks'),syms=$('zodiacSymbols');
+  // 12 zodiac tick marks @ every 30°, longer
+  for(let i=0;i<12;i++){
+    const a=(i*30-90)*Math.PI/180;
+    const x1=100+Math.cos(a)*92,y1=100+Math.sin(a)*92;
+    const x2=100+Math.cos(a)*82,y2=100+Math.sin(a)*82;
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',x1);l.setAttribute('y1',y1);
+    l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+    ticks.appendChild(l);
+  }
+  // 360 fine ticks every 5°
+  for(let i=0;i<72;i++){
+    if(i%6===0) continue;
+    const a=(i*5-90)*Math.PI/180;
+    const x1=100+Math.cos(a)*92,y1=100+Math.sin(a)*92;
+    const x2=100+Math.cos(a)*87,y2=100+Math.sin(a)*87;
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',x1);l.setAttribute('y1',y1);
+    l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+    degTicks.appendChild(l);
+  }
+  // zodiac symbols (Greek month names)
+  const greekMonths=['ΦΑΡ','ΠΑΧ','ΠΑΥ','ΕΠΙ','ΜΕΣ','ΘΩΥ','ΦΑΩ','ΑΘΥ','ΧΟΙ','ΤΥΒ','ΜΕΧ','ΦΑΜ'];
+  for(let i=0;i<12;i++){
+    const a=(i*30-90+15)*Math.PI/180;
+    const x=100+Math.cos(a)*72,y=100+Math.sin(a)*72+3;
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',x);t.setAttribute('y',y);
+    t.textContent=greekMonths[i];
+    syms.appendChild(t);
+  }
+})();
+
+/* ---------- saros eclipse marks ---------- */
+(function(){
+  const marks=$('sarosMarks');
+  // 38 (real number) — but for visual, place 18 marks around the rim at irregular positions
+  const positions=[12,32,55,78,99,122,148,170,195,219,240,265,285,308,328,348];
+  positions.forEach(deg=>{
+    const a=(deg-90)*Math.PI/180;
+    const x=50+Math.cos(a)*40,y=50+Math.sin(a)*40;
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',x);c.setAttribute('cy',y);
+    c.setAttribute('r',1.6);
+    c.setAttribute('fill','#7a2818');
+    marks.appendChild(c);
+  });
+})();
+
+/* ---------- crank teeth (cosmetic) ---------- */
+(function(){
+  const g=$('crankTeeth');
+  const N=20,r1=46,r2=42;
+  for(let i=0;i<N;i++){
+    const a=(i*360/N-90)*Math.PI/180;
+    const a2=((i+0.5)*360/N-90)*Math.PI/180;
+    const x1=50+Math.cos(a)*r1,y1=50+Math.sin(a)*r1;
+    const x2=50+Math.cos(a2)*r2,y2=50+Math.sin(a2)*r2;
+    const x3=50+Math.cos((a+(a2-a)*2))*r1,y3=50+Math.sin((a+(a2-a)*2))*r1;
+    // simple notches - tiny rect
+    const rect=document.createElementNS('http://www.w3.org/2000/svg','line');
+    rect.setAttribute('x1',x1);rect.setAttribute('y1',y1);
+    rect.setAttribute('x2',50+Math.cos(a)*42);rect.setAttribute('y2',50+Math.sin(a)*42);
+    rect.setAttribute('stroke','#3a2810');rect.setAttribute('stroke-width','1.2');
+    g.appendChild(rect);
+  }
+})();
+
+/* ---------- core simulation ---------- */
+const SIM = {
+  day: 0,                  // simulated day
+  totalCrank: 0,           // radians cranked
+  // Astronomical scaling:
+  //   one full crank revolution = 30 days (matches 1 zodiac segment for the Sun)
+  // Sun:    360°/365.25 d  = 0.9856°/d on zodiac
+  // Moon:   360°/27.32 d   = 13.176°/d on zodiac (sidereal)
+  // Synodic: Moon-Sun = 360°/29.53 d = 12.19°/d
+  // Lunar nodes regress: full cycle 18.6 yr = 6798 d → 360/6798 = -0.053°/d
+  nodeAngle: 0,           // angle of ascending node (deg, 0-360)
+  // eclipse memory
+  eclipses: [],           // {day, type}
+  solarCount: 0,
+  lunarCount: 0,
+  lastEclipseDay: -999,   // cooldown
+  ended: false,
+  running: false
+};
+
+const DAYS_LIMIT = 365;
+const DAYS_PER_TURN = 30;
+
+function updateDials(){
+  // Sun angle on zodiac
+  const sunDeg = (SIM.day * 360/365.25) % 360;
+  // Moon angle (use synodic relative to sun for visible alignment, but show actual)
+  const moonDeg = (SIM.day * 360/29.53 + SIM.day*360/365.25) % 360;
+  // simpler: actual moon longitude
+  const moonAbsDeg = (SIM.day * 360/27.32) % 360;
+
+  // For our purposes, MOON arm angle relative to dial = moon zodiac position
+  // SUN arm angle relative to dial = sun zodiac position
+  $('sunArm').setAttribute('transform',`rotate(${sunDeg} 100 100)`);
+  $('moonArm').setAttribute('transform',`rotate(${moonAbsDeg} 100 100)`);
+
+  // Saros pointer turns once every 6585 days (way slower than 365); rotate at deg/day = 360/6585 ≈ 0.0547
+  const sarosDeg = (SIM.day * 360/6585) % 360;
+  $('sarosArm').setAttribute('transform',`rotate(${sarosDeg} 50 50)`);
+
+  // Olympic dial: 4-year cycle = 1461 days
+  const olymDeg = (SIM.day * 360/1461) % 360;
+  $('olympArm').setAttribute('transform',`rotate(${olymDeg} 50 50)`);
+
+  // node line rotates (precesses backwards)
+  SIM.nodeAngle = (-SIM.day * 360/6798) % 360;
+  // we draw nodeLine static at horizontal (y=100); rotate around center via a transform on a wrapper? simpler: rotate the line.
+  const nl = $('nodeLine');
+  const na = $('nodeAsc');
+  const nd = $('nodeDesc');
+  // rotate via SVG transform attribute
+  nl.setAttribute('transform',`rotate(${SIM.nodeAngle} 100 100)`);
+  na.setAttribute('transform',`rotate(${SIM.nodeAngle} 100 100) translate(14,100)`);
+  nd.setAttribute('transform',`rotate(${SIM.nodeAngle} 100 100) translate(186,100)`);
+
+  // moon phase (for chip)
+  // synodic phase: difference moon-sun in zodiac, normalized 0..1
+  let phaseDiff = (moonAbsDeg - sunDeg + 360) % 360;
+  let phaseChar='○';
+  if(phaseDiff<22.5||phaseDiff>337.5) phaseChar='●';
+  else if(phaseDiff<67.5) phaseChar='☽';
+  else if(phaseDiff<112.5) phaseChar='◐';
+  else if(phaseDiff<157.5) phaseChar='◓';
+  else if(phaseDiff<202.5) phaseChar='○';
+  else if(phaseDiff<247.5) phaseChar='◑';
+  else if(phaseDiff<292.5) phaseChar='◒';
+  else phaseChar='☾';
+  $('phase').textContent = phaseChar;
+  $('day').textContent = Math.floor(SIM.day);
+
+  // ECLIPSE detection ------------------------------
+  // The node line is drawn horizontally (3↔9 o'clock) and rotated by SIM.nodeAngle.
+  // The moon is "on the line" when its arm points along that line's direction:
+  //   moonAbsDeg ≡ nodeAngle + 90  (mod 180)
+  // solar: |Moon-Sun| < 8° AND moon near node
+  // lunar: |Moon-Sun| ~180° AND moon near node
+  if(SIM.running && SIM.day - SIM.lastEclipseDay > 14){
+    const sunMoonDiff = ((moonAbsDeg - sunDeg + 540) % 360) - 180; // -180..+180
+    let dm = ((moonAbsDeg - SIM.nodeAngle - 90) % 360 + 360) % 360;
+    const nearNode = (dm < 10 || dm > 350 || (dm > 170 && dm < 190));
+    const conjAlign = Math.abs(sunMoonDiff) < 8;
+    const opAlign = Math.abs(Math.abs(sunMoonDiff)-180) < 8;
+    if(nearNode && conjAlign){
+      triggerEclipse('solar');
+    } else if(nearNode && opAlign){
+      triggerEclipse('lunar');
+    }
+  }
+
+  // end of game
+  if(SIM.day >= DAYS_LIMIT && !SIM.ended){
+    SIM.ended = true;
+    showEnd();
+  }
+}
+
+function triggerEclipse(type){
+  SIM.lastEclipseDay = SIM.day;
+  SIM.eclipses.push({day:Math.floor(SIM.day), type});
+  if(type==='solar'){ SIM.solarCount++; }
+  else { SIM.lunarCount++; }
+  $('found').textContent = SIM.solarCount;
+  $('hits').textContent = SIM.lunarCount;
+  // visual: flash on dial & banner
+  const flash = $('flash');
+  flash.classList.add('on');
+  setTimeout(()=>flash.classList.remove('on'),1100);
+  // moon shadow on/off
+  if(type==='solar'){
+    $('moonShadow').setAttribute('opacity','0.85');
+    $('moonShadow').setAttribute('fill','#0a0408');
+  } else {
+    $('moonShadow').setAttribute('opacity','0.65');
+    $('moonShadow').setAttribute('fill','#7a1818');
+  }
+  setTimeout(()=>$('moonShadow').setAttribute('opacity','0'),1400);
+
+  // banner
+  const banner = $('banner');
+  $('bannerGreek').textContent = type==='solar' ? 'ΕΚΛΕΙΨΙΣ ΗΛΙΟΥ' : 'ΕΚΛΕΙΨΙΣ ΣΕΛΗΝΗΣ';
+  $('bannerLabel').textContent = type==='solar' ? I18N[lang].eclipseLabel : I18N[lang].lunarLabel;
+  $('bannerSub').textContent = type==='solar'
+    ? I18N[lang].eclipseSolarSub(Math.floor(SIM.day))
+    : I18N[lang].eclipseLunarSub(Math.floor(SIM.day));
+  banner.classList.add('show');
+
+  // brief haptic if available
+  if(navigator.vibrate) navigator.vibrate(type==='solar'?[20,40,20]:[15]);
+
+  // auto-dismiss banner after 1.6s; also tap to close
+  clearTimeout(triggerEclipse._t);
+  triggerEclipse._t = setTimeout(()=>banner.classList.remove('show'),1700);
+}
+
+$('banner').addEventListener('click', ()=> $('banner').classList.remove('show'));
+
+/* ---------- crank input ---------- */
+const crank = $('crank');
+const arm   = $('crankArm');
+let crankAngle = 0;        // current visible rotation deg
+let dragLastA  = null;     // last pointer angle relative to crank center
+let dragging = false;
+
+function pointerAngle(ev){
+  const r = crank.getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  const x = (ev.clientX !== undefined ? ev.clientX : ev.touches?.[0]?.clientX);
+  const y = (ev.clientY !== undefined ? ev.clientY : ev.touches?.[0]?.clientY);
+  return Math.atan2(y-cy, x-cx);
+}
+function startDrag(e){
+  e.preventDefault();
+  if(SIM.ended) return;
+  if(!SIM.running) SIM.running = true;
+  dragging = true;
+  dragLastA = pointerAngle(e);
+  crank.classList.remove('idle');
+  crank.setPointerCapture && e.pointerId !== undefined && crank.setPointerCapture(e.pointerId);
+}
+function moveDrag(e){
+  if(!dragging) return;
+  e.preventDefault();
+  const a = pointerAngle(e);
+  let d = a - dragLastA;
+  if(d > Math.PI) d -= 2*Math.PI;
+  if(d < -Math.PI) d += 2*Math.PI;
+  dragLastA = a;
+  // any direction advances time forward
+  const advance = Math.abs(d) / (2*Math.PI) * DAYS_PER_TURN;
+  SIM.day += advance;
+  if(SIM.day > DAYS_LIMIT) SIM.day = DAYS_LIMIT;
+  SIM.totalCrank += d;
+  crankAngle += d * 180/Math.PI;
+  arm.setAttribute('transform',`rotate(${crankAngle} 50 50)`);
+  updateDials();
+}
+function endDrag(e){
+  dragging = false;
+  dragLastA = null;
+}
+crank.addEventListener('pointerdown', startDrag);
+window.addEventListener('pointermove', moveDrag, {passive:false});
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+// fallback for older safari
+crank.addEventListener('touchstart', startDrag, {passive:false});
+window.addEventListener('touchmove', moveDrag, {passive:false});
+window.addEventListener('touchend', endDrag);
+
+/* ---------- intro / end ---------- */
+$('startBtn').addEventListener('click', ()=>{
+  $('intro').classList.add('hide');
+  setTimeout(()=>$('intro').style.display='none', 600);
+});
+function showEnd(){
+  const ep = $('endpanel');
+  $('endStats').innerHTML = I18N[lang].statsLine(SIM.solarCount, SIM.lunarCount, Math.floor(SIM.day));
+  const total = SIM.solarCount + SIM.lunarCount;
+  let grade='—', verdict='';
+  if(total>=5){ grade='ΑΡΙΣΤΟΣ'; verdict=I18N[lang].verdictBest; }
+  else if(total>=3){ grade='ΛΑΜΠΡΟΣ'; verdict=I18N[lang].verdictGood; }
+  else if(total>=2){ grade='ΚΑΛΟΣ';   verdict=I18N[lang].verdictOk; }
+  else if(total>=1){ grade='ΜΕΤΡΙΟΣ'; verdict=I18N[lang].verdictMeh; }
+  else {           grade='—';        verdict=I18N[lang].verdictNone; }
+  $('grade').textContent = grade;
+  $('endVerdict').textContent = verdict;
+  ep.classList.add('show');
+}
+$('restartBtn').addEventListener('click', ()=>{
+  SIM.day=0; SIM.totalCrank=0; SIM.eclipses=[];
+  SIM.solarCount=0; SIM.lunarCount=0; SIM.lastEclipseDay=-999;
+  SIM.ended=false; SIM.running=false;
+  crankAngle=0;
+  $('found').textContent='0'; $('hits').textContent='0';
+  $('day').textContent='1'; $('phase').textContent='○';
+  $('endpanel').classList.remove('show');
+  arm.setAttribute('transform','rotate(0 50 50)');
+  crank.classList.add('idle');
+  updateDials();
+});
+
+/* ---------- init ---------- */
+applyLang();
+updateDials();
+$('day').textContent = '1';
+
+</script>
+</body>
+</html>
